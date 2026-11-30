@@ -5,3 +5,11 @@
 # pnpm 11 (package.json "packageManager") requires Node >= 22.13.
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+# `npx netlify dev` serves Parcel and the functions on one origin (spec 005, R7).
+[dev]
+  command = "pnpm start"
+  targetPort = 1234

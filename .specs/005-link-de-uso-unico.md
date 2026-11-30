@@ -1,6 +1,6 @@
 # 005 — Link de uso único (Upstash)
 
-Status: rascunho, aguardando grilling
+Status: implementado (2026-11-30). As perguntas em aberto usam os valores padrão até o grilling.
 
 ## Contexto
 
@@ -47,7 +47,7 @@ Modelo de confiança (vai no "How it works"): o armazenamento não precisa ser c
 - R1.1 Criar um banco Redis **dedicado** no Upstash, na região mais próxima das functions do Netlify (conferir onde elas rodam, provavelmente `us-east-1`).
 - R1.2 Eviction **desligada**. O Redis nunca pode descartar segredos válidos quando estiver cheio.
 - R1.3 Variáveis de ambiente no Netlify (escopo Functions): `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `RATE_LIMIT_SALT` (32 bytes aleatórios).
-- R1.4 Para desenvolvimento local, as mesmas variáveis num `.env`. Adicionar `.env` ao `.gitignore`.
+- R1.4 Para desenvolvimento local, preencher o contexto **Local development** das variáveis no Netlify e rodar `npx netlify link` uma vez: o `netlify dev` busca as variáveis de lá, sem `.env`. (`.env` e `.netlify` ficam no `.gitignore` por garantia.)
 - R1.5 O token nunca vai para o frontend nem para o repositório.
 
 ### R2 — Cripto (`src/crypto.js` + worker)
@@ -80,20 +80,21 @@ Netlify Functions v2, com a rota definida em `export const config = { path }`, e
 - R3.4 Todas as respostas levam `Cache-Control: no-store` e nenhum cabeçalho CORS.
 - R3.5 Nenhum `console.log` com dados da requisição.
 
-### R4 — Criar o link (`src/index.html` + `src/main.js`)
+### R4 — Criar o link (`src/send.html` + `src/send.js`, rota `/send`)
 
-- R4.1 Na seção Encrypt, abaixo do botão atual, adicionar **"Create one-time link"** com:
-  - um seletor **"Expires in"**: 1 hour / 1 day / 7 days (padrão 1 day);
-  - um checkbox **"Also require the master password"**, marcado se a senha mestra estiver preenchida.
-- R4.2 Sem o checkbox, a senha mestra não é obrigatória para criar o link. Com o checkbox, valem as regras da spec 002 (mínimo de 12 caracteres).
-- R4.3 Fluxo: `sealLink` no worker, depois `POST /api/send`, depois mostrar o link `${origin}/s/${id}#${identity}`.
-- R4.4 O link aparece num campo próprio, que copia ao clicar e mostra o toast (spec 004). Abaixo dele, o aviso: **"Anyone with this link can open it once. Expires in 1 day."**, e, se tiver senha, **"Send the password through a different channel."**
-- R4.5 O link é segredo. Ele é mascarado como o resultado do Decrypt (spec 004, R2) e entra no auto-clear.
-- R4.6 Erros de rede ou da API aparecem em `#encrypt-error`: "Couldn't create the link. Try again." (e "Too many links, try again later." para o `429`).
+- R4.1 **Página própria**, separada de Encrypt/Decrypt. As duas páginas têm uma navegação no topo ("Encrypt / Decrypt" e "One-time link").
+- R4.2 Campos: **Secret** (com o véu da spec 004, R1), **Expires in** (1 hour / 1 day / 7 days, padrão 1 day) e **Password (optional)** com o botão See e o medidor da spec 002.
+- R4.3 A senha é opcional. Se preenchida, precisa ter pelo menos 12 caracteres (spec 002).
+- R4.4 Fluxo: `sealLink` no worker, depois `POST /api/send`, depois mostrar o link `${origin}/s/${id}#${identity}`.
+- R4.5 O link aparece num campo próprio, mascarado como o resultado do Decrypt (spec 004, R2): segurar o olho revela, clicar copia, com toast. Abaixo, o aviso **"Anyone with this link can open it once. Expires in 1 day."** e, com senha, **"Send the password through a different channel."**
+- R4.6 Depois de criar o link, o campo Secret é esvaziado: o segredo agora vive no link.
+- R4.7 Erros aparecem em `#secret-error`: "Couldn't create the link. Try again.", "Too many links, try again later." (`429`) e "Too long for a link (max 32 KB)." (`413` ou validação local).
+- R4.8 Clear all e auto-clear (spec 004, R5) também valem nesta página.
 
 ### R5 — Abrir o link (`src/s.html` + `src/receive.js`)
 
-- R5.1 Página própria. O Parcel passa a ter duas entradas (`"source": ["src/index.html", "src/s.html"]`). Em `dist/_redirects`: `/s/*  /s.html  200`.
+- R5.1 Página própria. O Parcel passa a ter três entradas (`"source": ["src/index.html", "src/send.html", "src/s.html"]`). Em `dist/_redirects`: `/send  /send.html  200` e `/s/*  /s.html  200`.
+- R5.1.1 Com mais de uma entrada, o Parcel resolve o nome do arquivo do worker por um manifesto registrado só no fim de cada bundle. Por isso o worker é criado **no primeiro uso** (`createWorkerClient` em `src/ui.js`), e a página do destinatário adia o início com `queueMicrotask`. Criar o worker durante o carregamento gera a URL `./<id do bundle>`, que dá 404.
 - R5.2 Ao carregar: lê `location.hash`, guarda em memória e faz `history.replaceState(null, '', location.pathname)` (D10). Sem fragmento: "This link is incomplete. Ask the sender for the full link."
 - R5.3 Tela inicial: "Someone sent you a secret. It can be opened **only once**." e o botão **"Reveal secret"**. Nenhuma requisição antes do clique.
 - R5.4 No clique: `POST /api/send/:id/open`, depois `openLink`.
@@ -131,7 +132,7 @@ Netlify Functions v2, com a rota definida em `export const config = { path }`, e
 1. **Upstash** (R1). Bloqueia as fases 3 e 4 em produção. Localmente dá pra começar com o Redis falso.
 2. **Cripto** (R2 + R8.2).
 3. **API** (R3 + R7 + R8.3).
-4. **UI de criação** (R4).
+4. **Página de criação** `/send` (R4).
 5. **Página do destinatário** (R5).
 6. **CSP, redirects e "How it works"** (R6).
 7. **QA manual** (critérios de aceite) num deploy preview, que é grátis no Free Legacy. Depois, produção.
@@ -145,11 +146,13 @@ Netlify Functions v2, com a rota definida em `export const config = { path }`, e
 
 ## Perguntas em aberto (para o grilling)
 
-- Q1 Prazo padrão de 1 dia e máximo de 7 dias estão bons?
-- Q2 Oferecer um "delete token" para quem envia apagar o link antes de ser aberto, como no Bitwarden Send?
-- Q3 Mostrar a quem envia se o link já foi aberto? Isso exigiria guardar um metadado depois da leitura, o que contraria D14.
-- Q4 O link fica mascarado na tela de criação (R4.5), ou isso atrapalha demais?
-- Q5 Os limites de rate limit (20 criações e 60 aberturas por hora por IP) estão bons?
+Implementado com os valores entre parênteses.
+
+- Q1 Prazo padrão de 1 dia e máximo de 7 dias estão bons? (sim)
+- Q2 Oferecer um "delete token" para quem envia apagar o link antes de ser aberto, como no Bitwarden Send? (não, por enquanto)
+- Q3 Mostrar a quem envia se o link já foi aberto? Isso exigiria guardar um metadado depois da leitura, o que contraria D14. (não)
+- Q4 O link fica mascarado na tela de criação (R4.5), ou isso atrapalha demais? (mascarado)
+- Q5 Os limites de rate limit (20 criações e 60 aberturas por hora por IP) estão bons? (sim)
 
 ## Critérios de aceite
 

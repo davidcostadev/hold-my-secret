@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hold my secret — one-time link</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="./index.css" rel="stylesheet" />
+  </head>
+  <body class="bg-slate-950 text-gray-50">
+    <div class="m-auto max-w-4xl px-3 sm:px-6 py-4">
+      <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 class="text-2xl font-bold">Hold my secret!</h1>
+          <nav class="flex gap-3 text-sm">
+            <a href="/" class="text-slate-400 underline hover:text-slate-200">Encrypt / Decrypt</a>
+            <a href="/send" aria-current="page" class="font-bold text-slate-100">One-time link</a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+          <span id="auto-clear-clock" class="font-mono text-slate-400">Auto-clear in 30:00</span>
+          <button
+            type="button"
+            id="clear-all"
+            class="rounded border-2 border-slate-600 bg-slate-800 px-2 py-1 hover:bg-slate-700 active:bg-slate-900"
+          >
+            Clear all
+          </button>
+        </div>
+      </header>
+
+      <p class="mb-4 text-slate-300">
+        Turn a secret into a link that opens <strong>only once</strong>. After the first open — or when it expires —
+        it's gone.
+      </p>
+
+      <div class="flex flex-col gap-6 sm:flex-row sm:gap-4">
+        <form
+          name="link"
+          class="basis-1/2 space-y-4 sm:rounded sm:border sm:border-dashed sm:border-slate-500 sm:px-3 sm:pb-3 sm:pt-2"
+          novalidate
+        >
+          <div class="space-y-2">
+            <label for="secret-text" class="font-bold">Secret</label>
+            <div class="relative">
+              <textarea
+                name="text"
+                id="secret-text"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                rows="4"
+                class="auto-grow block max-h-80 w-full resize-none rounded border-2 border-gray-500 px-4 py-2 text-gray-950"
+                placeholder="Type or paste the secret..."
+              ></textarea>
+              <button
+                type="button"
+                id="secret-veil"
+                class="absolute inset-0 hidden w-full items-center justify-center rounded font-bold text-slate-900"
+              >
+                •••••• Click to edit
+              </button>
+            </div>
+            <div class="error-message text-red-500" id="secret-error"></div>
+          </div>
+
+          <label class="flex items-center gap-2">
+            <span class="font-bold">Expires in</span>
+            <select id="link-ttl" class="rounded border-2 border-gray-500 bg-gray-50 px-2 py-1 text-gray-950">
+              <option value="3600">1 hour</option>
+              <option value="86400" selected>1 day</option>
+              <option value="604800">7 days</option>
+            </select>
+          </label>
+
+          <div class="space-y-2">
+            <label for="link-password" class="font-bold"
+              >Password <span class="font-normal text-slate-400">(optional)</span></label
+            >
+            <div class="flex">
+              <input
+                type="password"
+                id="link-password"
+                placeholder="Adds a second lock..."
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                class="flex-grow min-w-0 rounded rounded-r-none border-2 border-r-0 border-gray-500 px-4 py-2 text-gray-950"
+              />
+              <button
+                type="button"
+                id="see-password"
+                aria-label="Hold to show password"
+                class="hold-reveal touch-none select-none rounded rounded-l-none border-2 border-l-0 border-blue-800 bg-blue-600 px-2 py-2 hover:bg-blue-500 active:bg-blue-700"
+              >
+                See
+              </button>
+            </div>
+            <div class="error-message text-red-500" id="password-error"></div>
+            <div id="meter" class="hidden space-y-1 text-sm">
+              <div class="flex gap-1" aria-hidden="true">
+                <div class="meter-segment h-1.5 flex-1 rounded bg-slate-700"></div>
+                <div class="meter-segment h-1.5 flex-1 rounded bg-slate-700"></div>
+                <div class="meter-segment h-1.5 flex-1 rounded bg-slate-700"></div>
+                <div class="meter-segment h-1.5 flex-1 rounded bg-slate-700"></div>
+              </div>
+              <div class="flex flex-wrap justify-between gap-x-3">
+                <span><span class="meter-label font-bold"></span> <span class="meter-bits text-slate-400"></span></span>
+                <span class="text-slate-400">Time to crack: <span class="meter-crack"></span></span>
+              </div>
+            </div>
+            <p class="text-sm text-slate-400">
+              With a password, the recipient needs the link <strong>and</strong> the password. Send it through a
+              different channel.
+            </p>
+          </div>
+
+          <div class="flex justify-end">
+            <button
+              type="submit"
+              id="link-button"
+              class="rounded border-2 border-sky-800 bg-sky-600 px-3 py-2 hover:bg-sky-500 active:bg-sky-700 disabled:cursor-wait disabled:opacity-60"
+            >
+              Create one-time link
+            </button>
+          </div>
+        </form>
+
+        <div class="basis-1/2 space-y-2 hidden" id="link-container">
+          <h2 class="font-bold">One-time link</h2>
+          <div class="flex">
+            <p
+              id="link"
+              role="button"
+              tabindex="0"
+              title="Click to copy"
+              class="copyable cursor-pointer flex-grow min-w-0 p-3 font-mono bg-slate-800 rounded rounded-r-none text-sky-400 min-h-[48px] break-all active:bg-slate-900"
+            ></p>
+            <button
+              type="button"
+              id="reveal-link"
+              aria-label="Hold to reveal"
+              title="Hold to reveal"
+              class="hold-reveal touch-none select-none bg-slate-700 px-3 hover:bg-slate-600 active:bg-slate-800"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="pointer-events-none h-5 w-5"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              data-copy="link"
+              aria-label="Copy"
+              title="Copy"
+              class="copy-button rounded rounded-l-none border-l border-slate-600 bg-slate-700 px-3 hover:bg-slate-600 active:bg-slate-800"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="pointer-events-none h-5 w-5"
+                aria-hidden="true"
+              >
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            </button>
+          </div>
+          <p id="link-notice" class="text-sm text-slate-400"></p>
+        </div>
+      </div>
+
+      <footer class="mt-10 border-t border-slate-700 pt-4 text-sm text-slate-400">
+        <h2 class="mb-2 font-bold text-slate-200">How it works</h2>
+        <ul class="list-disc space-y-1 pl-5">
+          <li>
+            The secret is encrypted <strong>in your browser</strong> with
+            <a class="underline hover:text-slate-200" href="https://age-encryption.org" rel="noreferrer">age</a>, using
+            a new key for each link. The server only stores the encrypted text and when it expires.
+          </li>
+          <li>
+            The key is the part after <code class="text-slate-300">#</code> in the link. Browsers never send it to
+            servers.
+          </li>
+          <li>
+            The first open deletes the encrypted text; unopened links expire. The storage provider's backups may keep
+            the encrypted copy for a while — useless without the key.
+          </li>
+          <li>
+            Anyone who gets the link can open it once. Add a password for a second lock. If the recipient finds the link
+            already opened, someone else got it first.
+          </li>
+          <li>
+            You still have to trust whoever serves this page: modified code could read the key. The
+            <a
+              class="underline hover:text-slate-200"
+              href="https://github.com/davidcostadev/hold-my-secret"
+              rel="noreferrer"
+              >source code</a
+            >
+            is public.
+          </li>
+          <li>Auto-clears after 30 min idle. Close the tab when done.</li>
+        </ul>
+      </footer>
+    </div>
+
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 rounded bg-slate-100 px-4 py-2 text-sm text-slate-900 shadow-lg opacity-0 transition-opacity"
+    ></div>
+
+    <script type="module" src="./send.js"></script>
+  </body>
+</html>

@@ -9,7 +9,13 @@
   <body class="bg-slate-950 text-gray-50">
     <div class="m-auto max-w-4xl px-3 sm:px-6 py-4">
       <header class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">Hold my secret!</h1>
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 class="text-2xl font-bold">Hold my secret!</h1>
+          <nav class="flex gap-3 text-sm">
+            <a href="/" aria-current="page" class="font-bold text-slate-100">Encrypt / Decrypt</a>
+            <a href="/send" class="text-slate-400 underline hover:text-slate-200">One-time link</a>
+          </nav>
+        </div>
         <div class="flex items-center gap-3 text-sm">
           <span id="auto-clear-clock" class="font-mono text-slate-400">Auto-clear in 30:00</span>
           <button
@@ -58,8 +64,8 @@
             <div class="meter-segment h-1.5 flex-1 rounded bg-slate-700"></div>
           </div>
           <div class="flex flex-wrap justify-between gap-x-3">
-            <span><span id="meter-label" class="font-bold"></span> <span id="meter-bits" class="text-slate-400"></span></span>
-            <span class="text-slate-400">Time to crack: <span id="meter-crack"></span></span>
+            <span><span class="meter-label font-bold"></span> <span class="meter-bits text-slate-400"></span></span>
+            <span class="text-slate-400">Time to crack: <span class="meter-crack"></span></span>
           </div>
         </div>
       </div>
@@ -172,9 +178,7 @@
         </div>
       </div>
 
-      <div
-        class="sm:rounded sm:border sm:border-dashed sm:px-3 sm:pb-3 sm:pt-2 border-slate-500 flex flex-col gap-2"
-      >
+      <div class="sm:rounded sm:border sm:border-dashed sm:px-3 sm:pb-3 sm:pt-2 border-slate-500 flex flex-col gap-2">
         <h3 class="text-1xl font-bold">Decrypt</h3>
         <div class="flex flex-col sm:flex-row space-y-8 sm:space-y-0 sm:space-x-4">
           <form name="decrypt" class="basis-1/2 space-y-3" novalidate>
@@ -278,8 +282,9 @@
         <h2 class="mb-2 font-bold text-slate-200">How it works</h2>
         <ul class="list-disc space-y-1 pl-5">
           <li>
-            Everything is encrypted and decrypted <strong>in your browser</strong>. Nothing is sent anywhere — the
-            page is technically blocked from making network requests.
+            Everything is encrypted and decrypted <strong>in your browser</strong>. Nothing on this page is sent
+            anywhere — the site can only talk to its own server, and only the
+            <a class="underline hover:text-slate-200" href="/send">one-time link</a> page uses it.
           </li>
           <li>
             Encryption uses

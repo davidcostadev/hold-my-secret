@@ -3,3 +3,5 @@ node_modules
 dist/*
 !dist/_redirects
 !dist/_headers
+.netlify
+.env
