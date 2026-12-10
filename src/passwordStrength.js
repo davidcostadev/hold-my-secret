@@ -4,16 +4,21 @@
 // crazytools/src/pages/password-generator/passwordUtils.ts (ported TS -> JS).
 // It is a copy: changes there do not propagate here.
 
+/** Size of the character pool the password draws from (spec 002, R1.3). */
+export function poolSize(password) {
+  let pool = 0;
+  if (/[a-z]/.test(password)) pool += 26;
+  if (/[A-Z]/.test(password)) pool += 26;
+  if (/[0-9]/.test(password)) pool += 10;
+  if (/[^a-zA-Z0-9]/.test(password)) pool += 32;
+  return pool;
+}
+
 /** Bits = length (code points) × log2(pool). Simple estimate, see spec 002 D2. */
 export function passwordBits(password) {
   const pw = password.trim();
   if (pw === '') return 0;
-  let pool = 0;
-  if (/[a-z]/.test(pw)) pool += 26;
-  if (/[A-Z]/.test(pw)) pool += 26;
-  if (/[0-9]/.test(pw)) pool += 10;
-  if (/[^a-zA-Z0-9]/.test(pw)) pool += 32;
-  return [...pw].length * Math.log2(pool);
+  return [...pw].length * Math.log2(poolSize(pw));
 }
 
 export function strengthFromEntropy(bits) {

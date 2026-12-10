@@ -117,13 +117,7 @@ export const createVeil = (textarea, veilButton) => {
 
 const METER_COLORS = ['bg-red-500', 'bg-amber-500', 'bg-green-500', 'bg-emerald-600', 'bg-slate-700'];
 
-/** Renders `password`'s strength into a `.meter` block (hidden when empty). */
-export const renderMeter = (password, meter) => {
-  if (password === '') {
-    hide(meter);
-    return;
-  }
-  const bits = passwordBits(password);
+const paintMeter = (meter, bits, warning) => {
   const s = strengthFromEntropy(bits);
   meter.querySelectorAll('.meter-segment').forEach((seg, i) => {
     seg.classList.remove(...METER_COLORS);
@@ -134,7 +128,46 @@ export const renderMeter = (password, meter) => {
   label.textContent = s.label;
   meter.querySelector('.meter-bits').textContent = `${Math.round(bits)} bits (estimate)`;
   meter.querySelector('.meter-crack').textContent = crackTime(bits);
+  meter.querySelector('.meter-warning').textContent = warning;
   show(meter);
+};
+
+// The dictionary check (common passwords, words, keyboard walks, dates) runs in
+// its own worker, which also keeps the word lists out of the page bundle.
+const dictionaryCheck = createWorkerClient(
+  () => new Worker(new URL('./strength.worker.js', import.meta.url), { type: 'module' })
+);
+let dictionaryLoaded = false;
+let meterRun = 0;
+
+/** Starts loading the word lists, so the first keystroke is already checked. */
+export const warmMeter = () => {
+  dictionaryCheck('estimate', { password: '' }).then(
+    () => (dictionaryLoaded = true),
+    () => {}
+  );
+};
+
+/** Renders `password`'s strength into a `.meter` block (hidden when empty). */
+export const renderMeter = (password, meter) => {
+  const run = ++meterRun;
+  if (password === '') {
+    hide(meter);
+    return;
+  }
+  // Until the word lists load (or if they fail to), show the character-pool
+  // estimate. After that, wait for the checked value instead of flashing it.
+  if (!dictionaryLoaded) paintMeter(meter, passwordBits(password), '');
+  dictionaryCheck('estimate', { password }).then(
+    ({ bits, warning }) => {
+      dictionaryLoaded = true;
+      if (run === meterRun) paintMeter(meter, bits, warning);
+    },
+    () => {
+      dictionaryLoaded = false;
+      if (run === meterRun) paintMeter(meter, passwordBits(password), '');
+    }
+  );
 };
 
 // --- Toast (spec 004, R4) ----------------------------------------------------

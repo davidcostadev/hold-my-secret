@@ -16,6 +16,10 @@
   "dependencies": {
     "@upstash/ratelimit": "^2.2.3",
     "@upstash/redis": "^1.41.1",
+    "@zxcvbn-ts/core": "^4.3.0",
+    "@zxcvbn-ts/language-common": "^4.2.0",
+    "@zxcvbn-ts/language-en": "^4.1.2",
+    "@zxcvbn-ts/language-pt-br": "^4.1.2",
     "age-encryption": "0.3.1",
     "crypto-js": "4.1.1",
     "postcss": "^8.4.21",
@@ -27,6 +31,9 @@
   },
   "alias": {
     "crypto": false
+  },
+  "@parcel/resolver-default": {
+    "packageExports": true
   },
   "packageManager": "pnpm@11.28.5"
 }

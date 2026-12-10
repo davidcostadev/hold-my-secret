@@ -15,6 +15,7 @@ import {
   autoGrow,
   createVeil,
   renderMeter,
+  warmMeter,
 } from './ui.js';
 import { storeLink, LINK_ERR_RATE_LIMIT, LINK_ERR_TOO_LARGE, LINK_ERR_FAILED } from './sendApi.js';
 
@@ -79,6 +80,7 @@ makeCopyable(el.link, () => linkValue);
 wireCopyButtons({ link: () => linkValue });
 
 el.secretText.addEventListener('input', () => setError(el.secretError, ''));
+el.password.addEventListener('focus', warmMeter, { once: true });
 el.password.addEventListener('input', () => {
   setError(el.passwordError, '');
   renderMeter(currentPassword(), el.meter);

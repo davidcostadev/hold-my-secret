@@ -14,6 +14,7 @@ import {
   autoGrow,
   createVeil,
   renderMeter,
+  warmMeter,
 } from './ui.js';
 
 const runInWorker = createWorkerClient(
@@ -125,6 +126,7 @@ const updateReencryptState = () => {
   else hide(el.reencryptHint, 'inline');
 };
 
+el.password.addEventListener('focus', warmMeter, { once: true });
 el.password.addEventListener('input', () => {
   el.passwordError.textContent = '';
   updateMeter();
