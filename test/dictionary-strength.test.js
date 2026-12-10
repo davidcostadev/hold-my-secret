@@ -23,6 +23,13 @@ describe('dictionaryEstimate', () => {
     expect(label(pw)).toBe('Very strong');
   });
 
+  it('does not price words glued with separators as random characters', () => {
+    // Four dictionary words: far below what 31 random characters would give.
+    const pw = 'Panther-Geiger-Prepay-Python';
+    expect(dictionaryEstimate(pw).bits).toBeLessThan(90);
+    expect(passwordBits(pw)).toBeGreaterThan(150);
+  });
+
   it('never rates above the character-pool formula', () => {
     for (const pw of ['zq', 'correct horse battery staple', 'Tr0ub4dor&3 x9!']) {
       expect(dictionaryEstimate(pw).bits, pw).toBeLessThanOrEqual(passwordBits(pw));
